@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "fpsoverlay",
-  "version": "2.0",
+  "version": "2.1",
   "name": "Info Overlay",
   "description": "🖥️ Displays FPS, coordinates, time, RAM usage and more on your HUD",
   "authors": [
