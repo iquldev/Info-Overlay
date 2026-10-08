@@ -5,6 +5,9 @@ import iquldev.fpsoverlay.stats.OverlayStats;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+
+import java.time.LocalTime;
 
 public class TextFormatter {
     private static final String ICON_SUN = "🌞";
@@ -39,26 +42,42 @@ public class TextFormatter {
         }
 
         StringBuilder sb = new StringBuilder(text);
-        replace(sb, "{fps}", maybeColor(stats.fps().getCurrent()));
-        replace(sb, "{minFps}", maybeColor(stats.fps().getMin()));
-        replace(sb, "{maxFps}", maybeColor(stats.fps().getMax()));
+        if (sb.indexOf("{fps}") != -1)
+            replace(sb, "{fps}", maybeColor(stats.fps().getCurrent()));
+        if (sb.indexOf("{minFps}") != -1)
+            replace(sb, "{minFps}", maybeColor(stats.fps().getMin()));
+        if (sb.indexOf("{maxFps}") != -1)
+            replace(sb, "{maxFps}", maybeColor(stats.fps().getMax()));
 
-        replace(sb, "{x}", cachedX);
-        replace(sb, "{y}", cachedY);
-        replace(sb, "{z}", cachedZ);
+        if (sb.indexOf("{x}") != -1)
+            replace(sb, "{x}", cachedX);
+        if (sb.indexOf("{y}") != -1)
+            replace(sb, "{y}", cachedY);
+        if (sb.indexOf("{z}") != -1)
+            replace(sb, "{z}", cachedZ);
 
-        replace(sb, "{systemTime}", cachedSystemTime);
-        replace(sb, "{worldTime}", cachedWorldTime);
-        replace(sb, "{dayTime}", cachedDayTime);
-        replace(sb, "{weather}", cachedWeather);
+        if (sb.indexOf("{systemTime}") != -1)
+            replace(sb, "{systemTime}", cachedSystemTime);
+        if (sb.indexOf("{worldTime}") != -1)
+            replace(sb, "{worldTime}", cachedWorldTime);
+        if (sb.indexOf("{dayTime}") != -1)
+            replace(sb, "{dayTime}", cachedDayTime);
+        if (sb.indexOf("{weather}") != -1)
+            replace(sb, "{weather}", cachedWeather);
 
-        replace(sb, "{currentRam}", stats.system().getCurrentRamMb());
-        replace(sb, "{maxRam}", stats.system().getMaxRamMb());
-        replace(sb, "{ramPercent}", stats.system().getRamPercent());
+        if (sb.indexOf("{currentRam}") != -1)
+            replace(sb, "{currentRam}", stats.system().getCurrentRamMb());
+        if (sb.indexOf("{maxRam}") != -1)
+            replace(sb, "{maxRam}", stats.system().getMaxRamMb());
+        if (sb.indexOf("{ramPercent}") != -1)
+            replace(sb, "{ramPercent}", stats.system().getRamPercent());
 
-        replace(sb, "{sessionTime}", stats.session().getFormattedDuration());
-        replace(sb, "{facing}", cachedFacing);
-        replace(sb, "{playerSpeed}", cachedSpeed);
+        if (sb.indexOf("{sessionTime}") != -1)
+            replace(sb, "{sessionTime}", stats.session().getFormattedDuration());
+        if (sb.indexOf("{facing}") != -1)
+            replace(sb, "{facing}", cachedFacing);
+        if (sb.indexOf("{playerSpeed}") != -1)
+            replace(sb, "{playerSpeed}", cachedSpeed);
 
         return sb.toString();
     }
@@ -96,18 +115,17 @@ public class TextFormatter {
     }
 
     private static String getClockIcon(long time) {
-        int hour = Integer.parseInt(String.format("%tH", time));
-        if (hour >= 6 && hour < 12)
-            return ICON_CLOCK_MORNING;
-        if (hour >= 12 && hour < 18)
-            return ICON_CLOCK_DAY;
-        if (hour >= 18 && hour < 22)
-            return ICON_CLOCK_EVENING;
-        return ICON_CLOCK_NIGHT;
+        return getClockIconForHour(LocalTime.now().getHour());
+    }
+
+    private static long getDayTimeTicks(ClientLevel level) {
+        return level.dimensionType().defaultClock()
+                .map(clock -> level.clockManager().getInstance(clock).totalTicks())
+                .orElseGet(() -> level.getLevelData().getGameTime());
     }
 
     private static String getWorldTime(ClientLevel level) {
-        long time = level.getLevelData().getGameTime() % 24000L;
+        long time = (getDayTimeTicks(level) % 24000L + 24000L) % 24000L;
         int hours = (int) ((6 + (time / 1000) % 24) % 24);
         int minutes = (int) ((time % 1000) * 60 / 1000);
         return String.format("%02d:%02d %s", hours, minutes, getClockIconForHour(hours));
@@ -124,29 +142,32 @@ public class TextFormatter {
     }
 
     private static String getDayTime(ClientLevel level) {
-        return (level.getLevelData().getGameTime() % 24000L < 13000L) ? "Day " + ICON_SUN : "Night " + ICON_MOON;
+        long time = (getDayTimeTicks(level) % 24000L + 24000L) % 24000L;
+        return (time < 13000L)
+                ? Component.translatable("fpsoverlay.daytime.day").getString() + " " + ICON_SUN
+                : Component.translatable("fpsoverlay.daytime.night").getString() + " " + ICON_MOON;
     }
 
     private static String getWeather(ClientLevel level) {
         if (level.isThundering())
-            return "Thunder " + ICON_THUNDER;
+            return Component.translatable("fpsoverlay.weather.thunder").getString() + " " + ICON_THUNDER;
         if (level.isRaining())
-            return "Rain " + ICON_RAIN;
-        return "Clear " + ICON_SUN;
+            return Component.translatable("fpsoverlay.weather.rain").getString() + " " + ICON_RAIN;
+        return Component.translatable("fpsoverlay.weather.clear").getString() + " " + ICON_SUN;
     }
 
     private static String getFacing(LocalPlayer player) {
         float yaw = (player.getYRot() % 360 + 360) % 360;
-        String dir = "Unknown";
+        String dirKey = "fpsoverlay.direction.unknown";
         if (yaw >= 315 || yaw < 45)
-            dir = "South";
+            dirKey = "fpsoverlay.direction.south";
         else if (yaw >= 45 && yaw < 135)
-            dir = "West";
+            dirKey = "fpsoverlay.direction.west";
         else if (yaw >= 135 && yaw < 225)
-            dir = "North";
+            dirKey = "fpsoverlay.direction.north";
         else if (yaw >= 225 && yaw < 315)
-            dir = "East";
-        return dir + " " + ICON_COMPASS;
+            dirKey = "fpsoverlay.direction.east";
+        return Component.translatable(dirKey).getString() + " " + ICON_COMPASS;
     }
 
     private static String getSpeed(LocalPlayer player) {

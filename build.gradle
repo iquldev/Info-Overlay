@@ -49,6 +49,10 @@ loom {
 	}
 }
 
+tasks.named("runClient").configure {
+	jvmArgs "-Xmx3G"
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	loaderLibraries "net.fabricmc:fabric-loader:${project.loader_version}"

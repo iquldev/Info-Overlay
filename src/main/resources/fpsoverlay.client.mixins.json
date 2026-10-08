@@ -3,7 +3,6 @@
   "package": "iquldev.fpsoverlay.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "TitleScreenMixin"
   ],
   "mixinextras": {
     "minVersion": "0.5.4"

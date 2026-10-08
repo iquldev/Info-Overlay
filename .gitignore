@@ -44,3 +44,5 @@ replay_*.log
 *.jfr
 crowdin.yml
 GEMINI.md
+CHANGELOG.md
+/CHANGELOG.md

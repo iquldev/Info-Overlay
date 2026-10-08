@@ -2,15 +2,19 @@ package iquldev.fpsoverlay.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import iquldev.fpsoverlay.InfoOverlay;
 import net.fabricmc.loader.api.FabricLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 public class InfoOverlayConfig {
+    public static final Logger LOGGER = LoggerFactory.getLogger("Info Overlay");
     private static final File CONFIG_FILE = new File(FabricLoader.getInstance().getConfigDir().toFile(),
             "fpsoverlay.json");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -50,7 +54,7 @@ public class InfoOverlayConfig {
             save();
             return;
         }
-        try (FileReader reader = new FileReader(CONFIG_FILE)) {
+        try (BufferedReader reader = Files.newBufferedReader(CONFIG_FILE.toPath(), StandardCharsets.UTF_8)) {
             ConfigData data = GSON.fromJson(reader, ConfigData.class);
             if (data != null) {
                 isShowed = data.isShowed;
@@ -78,38 +82,44 @@ public class InfoOverlayConfig {
                 advancedDynamicInterval = data.advancedDynamicInterval;
             }
         } catch (IOException e) {
-            InfoOverlay.LOGGER.error("Failed to load config!", e);
+            LOGGER.error("Failed to load config!", e);
         }
     }
 
     public static void save() {
-        try (FileWriter writer = new FileWriter(CONFIG_FILE)) {
-            ConfigData data = new ConfigData();
-            data.isShowed = isShowed;
-            data.isAdvancedShowed = isAdvancedShowed;
-            data.isClassicStyle = isClassicStyle;
-            data.isVertical = isVertical;
-            data.overlayPosition = overlayPosition;
-            data.colorOnThreshold = colorOnThreshold;
+        try {
+            File parent = CONFIG_FILE.getParentFile();
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs();
+            }
+            try (BufferedWriter writer = Files.newBufferedWriter(CONFIG_FILE.toPath(), StandardCharsets.UTF_8)) {
+                ConfigData data = new ConfigData();
+                data.isShowed = isShowed;
+                data.isAdvancedShowed = isAdvancedShowed;
+                data.isClassicStyle = isClassicStyle;
+                data.isVertical = isVertical;
+                data.overlayPosition = overlayPosition;
+                data.colorOnThreshold = colorOnThreshold;
 
-            data.colorThreshold = colorThreshold;
-            data.overlayText = overlayText;
-            data.overlayBackgroundColor = overlayBackgroundColor;
-            data.overlayTextColor = overlayTextColor;
-            data.overlayTransparency = overlayTransparency;
-            data.overlayRounding = overlayRounding;
-            data.overlayDynamicText = overlayDynamicText;
-            data.overlayDynamicInterval = overlayDynamicInterval;
-            data.advancedText = advancedText;
-            data.advancedBackgroundColor = advancedBackgroundColor;
-            data.advancedTextColor = advancedTextColor;
-            data.advancedTransparency = advancedTransparency;
-            data.advancedRounding = advancedRounding;
-            data.advancedDynamicText = advancedDynamicText;
-            data.advancedDynamicInterval = advancedDynamicInterval;
-            GSON.toJson(data, writer);
+                data.colorThreshold = colorThreshold;
+                data.overlayText = overlayText;
+                data.overlayBackgroundColor = overlayBackgroundColor;
+                data.overlayTextColor = overlayTextColor;
+                data.overlayTransparency = overlayTransparency;
+                data.overlayRounding = overlayRounding;
+                data.overlayDynamicText = overlayDynamicText;
+                data.overlayDynamicInterval = overlayDynamicInterval;
+                data.advancedText = advancedText;
+                data.advancedBackgroundColor = advancedBackgroundColor;
+                data.advancedTextColor = advancedTextColor;
+                data.advancedTransparency = advancedTransparency;
+                data.advancedRounding = advancedRounding;
+                data.advancedDynamicText = advancedDynamicText;
+                data.advancedDynamicInterval = advancedDynamicInterval;
+                GSON.toJson(data, writer);
+            }
         } catch (IOException e) {
-            InfoOverlay.LOGGER.error("Failed to save config!", e);
+            LOGGER.error("Failed to save config!", e);
         }
     }
 

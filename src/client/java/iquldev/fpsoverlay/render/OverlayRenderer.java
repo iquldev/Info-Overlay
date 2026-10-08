@@ -20,9 +20,36 @@ public class OverlayRenderer {
     private static boolean lastIsVertical = false;
     private static boolean lastIsClassic = false;
     private static int lastHPadding = -1, lastVPadding = -1;
+    private static boolean lastIsShowed = false;
+    private static boolean lastIsAdvancedShowed = false;
+
+    private static String lastOverlayBgStr = null;
+    private static int lastOverlayTrans = -1;
+    private static int cachedOverlayBgColor = 0;
+
+    private static String lastAdvancedBgStr = null;
+    private static int lastAdvancedTrans = -1;
+    private static int cachedAdvancedBgColor = 0;
+
+    private static String lastOverlayTextStr = null;
+    private static int cachedOverlayTextColor = 0;
+
+    private static String lastAdvancedTextStr = null;
+    private static int cachedAdvancedTextColor = 0;
 
     private static Position cachedOverlayPos = null;
     private static Position cachedAdvancedPos = null;
+
+    private static final int[][] ARC_OFFSETS = new int[21][];
+    static {
+        for (int r = 1; r <= 20; r++) {
+            ARC_OFFSETS[r] = new int[r];
+            for (int i = 0; i < r; i++) {
+                double yPos = r - (i + 0.5);
+                ARC_OFFSETS[r][i] = (int) Math.round(Math.sqrt(r * r - yPos * yPos));
+            }
+        }
+    }
 
     private static int getHorizontalPadding() {
         return InfoOverlayConfig.isClassicStyle ? CLASSIC_H_PADDING : MODERN_H_PADDING;
@@ -41,7 +68,7 @@ public class OverlayRenderer {
     public static void render(GuiGraphicsExtractor context, Minecraft client,
             OverlayStats stats, DynamicTextManager dynamicTextManager,
             boolean isHidden) {
-        if (isHidden)
+        if (isHidden || client.gui.hud.isHidden())
             return;
 
         boolean isShowed = InfoOverlayConfig.isShowed;
@@ -51,16 +78,35 @@ public class OverlayRenderer {
         int hPadding = getHorizontalPadding();
         int vPadding = getVerticalPadding();
 
-        int overlayBackgroundColor = ColorUtils.parseColor(
-                Objects.requireNonNull(InfoOverlayConfig.overlayBackgroundColor),
-                InfoOverlayConfig.overlayTransparency);
-        int advancedBackgroundColor = ColorUtils.parseColor(
-                Objects.requireNonNull(InfoOverlayConfig.advancedBackgroundColor),
-                InfoOverlayConfig.advancedTransparency);
-        int overlayTextColor = ColorUtils.parseColor(
-                Objects.requireNonNull(InfoOverlayConfig.overlayTextColor), 100);
-        int advancedTextColor = ColorUtils.parseColor(
-                Objects.requireNonNull(InfoOverlayConfig.advancedTextColor), 100);
+        if (!Objects.equals(InfoOverlayConfig.overlayBackgroundColor, lastOverlayBgStr)
+                || InfoOverlayConfig.overlayTransparency != lastOverlayTrans) {
+            cachedOverlayBgColor = ColorUtils.parseColor(
+                    InfoOverlayConfig.overlayBackgroundColor,
+                    InfoOverlayConfig.overlayTransparency);
+            lastOverlayBgStr = InfoOverlayConfig.overlayBackgroundColor;
+            lastOverlayTrans = InfoOverlayConfig.overlayTransparency;
+        }
+
+        if (!Objects.equals(InfoOverlayConfig.advancedBackgroundColor, lastAdvancedBgStr)
+                || InfoOverlayConfig.advancedTransparency != lastAdvancedTrans) {
+            cachedAdvancedBgColor = ColorUtils.parseColor(
+                    InfoOverlayConfig.advancedBackgroundColor,
+                    InfoOverlayConfig.advancedTransparency);
+            lastAdvancedBgStr = InfoOverlayConfig.advancedBackgroundColor;
+            lastAdvancedTrans = InfoOverlayConfig.advancedTransparency;
+        }
+
+        if (!Objects.equals(InfoOverlayConfig.overlayTextColor, lastOverlayTextStr)) {
+            cachedOverlayTextColor = ColorUtils.parseColor(
+                    InfoOverlayConfig.overlayTextColor, 100);
+            lastOverlayTextStr = InfoOverlayConfig.overlayTextColor;
+        }
+
+        if (!Objects.equals(InfoOverlayConfig.advancedTextColor, lastAdvancedTextStr)) {
+            cachedAdvancedTextColor = ColorUtils.parseColor(
+                    InfoOverlayConfig.advancedTextColor, 100);
+            lastAdvancedTextStr = InfoOverlayConfig.advancedTextColor;
+        }
 
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
@@ -82,7 +128,7 @@ public class OverlayRenderer {
                 overlayContentWidth != lastOverlayTextWidth || advancedContentWidth != lastAdvancedTextWidth ||
                 overlayPosition != lastPosition || InfoOverlayConfig.isVertical != lastIsVertical ||
                 InfoOverlayConfig.isClassicStyle != lastIsClassic || hPadding != lastHPadding
-                || vPadding != lastVPadding;
+                || vPadding != lastVPadding || isShowed != lastIsShowed || isAdvancedShowed != lastIsAdvancedShowed;
 
         if (needsRecalc || cachedOverlayPos == null || cachedAdvancedPos == null) {
             cachedOverlayPos = calculateOverlayPosition(overlayPosition, screenWidth, screenHeight, overlayContentWidth,
@@ -102,23 +148,25 @@ public class OverlayRenderer {
             lastIsClassic = InfoOverlayConfig.isClassicStyle;
             lastHPadding = hPadding;
             lastVPadding = vPadding;
+            lastIsShowed = isShowed;
+            lastIsAdvancedShowed = isAdvancedShowed;
         }
 
         if (isShowed) {
             drawRoundedRect(context, cachedOverlayPos.x() - hPadding, cachedOverlayPos.y() - vPadding,
                     cachedOverlayPos.x() + overlayContentWidth + hPadding, cachedOverlayPos.y() + fontHeight + vPadding,
-                    InfoOverlayConfig.overlayRounding, overlayBackgroundColor);
+                    InfoOverlayConfig.overlayRounding, cachedOverlayBgColor);
             context.text(client.font, overlayText, cachedOverlayPos.x(),
-                    cachedOverlayPos.y(), overlayTextColor, false);
+                    cachedOverlayPos.y(), cachedOverlayTextColor, false);
         }
 
         if (isAdvancedShowed) {
             drawRoundedRect(context, cachedAdvancedPos.x() - hPadding, cachedAdvancedPos.y() - vPadding,
                     cachedAdvancedPos.x() + advancedContentWidth + hPadding,
                     cachedAdvancedPos.y() + fontHeight + vPadding,
-                    InfoOverlayConfig.advancedRounding, advancedBackgroundColor);
+                    InfoOverlayConfig.advancedRounding, cachedAdvancedBgColor);
             context.text(client.font, advancedText, cachedAdvancedPos.x(),
-                    cachedAdvancedPos.y(), advancedTextColor, false);
+                    cachedAdvancedPos.y(), cachedAdvancedTextColor, false);
         }
     }
 
@@ -146,9 +194,9 @@ public class OverlayRenderer {
         context.fill(x1, y1 + radius, x1 + radius, y2 - radius, color);
         context.fill(x2 - radius, y1 + radius, x2, y2 - radius, color);
 
+        int[] offsets = radius <= 20 ? ARC_OFFSETS[radius] : null;
         for (int i = 0; i < radius; i++) {
-            double yPos = radius - (i + 0.5);
-            int xLen = (int) Math.round(Math.sqrt(radius * radius - yPos * yPos));
+            int xLen = offsets != null ? offsets[i] : (int) Math.round(Math.sqrt(radius * radius - Math.pow(radius - (i + 0.5), 2)));
 
             context.fill(x1 + radius - xLen, y1 + i, x1 + radius, y1 + i + 1, color);
             context.fill(x2 - radius, y1 + i, x2 - radius + xLen, y1 + i + 1, color);

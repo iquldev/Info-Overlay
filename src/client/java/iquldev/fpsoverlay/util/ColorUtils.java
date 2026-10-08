@@ -11,11 +11,11 @@ public class ColorUtils {
                 colorStr = colorStr.substring(1);
             }
 
-            int color = Integer.parseInt(colorStr, 16);
+            int color = Integer.parseUnsignedInt(colorStr, 16);
+            int clampedTransparency = Math.min(100, Math.max(0, transparency));
+            int alpha = (int) (clampedTransparency * 2.55);
 
-            int alpha = (int) (transparency * 2.55);
-
-            return (alpha << 24) | color;
+            return (alpha << 24) | (color & 0x00FFFFFF);
         } catch (NumberFormatException e) {
             return 0x80000000;
         }
