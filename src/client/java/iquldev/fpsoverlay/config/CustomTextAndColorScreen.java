@@ -126,9 +126,9 @@ public class CustomTextAndColorScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
         this.extractMenuBackground(guiGraphics);
-        super.extractRenderState(guiGraphics, mouseX, mouseY, delta);
+        super.extractRenderState(guiGraphics);
 
         // Screen title
         guiGraphics.centeredText(this.font, this.title, this.width / 2, 8, 0xFFFFFF);

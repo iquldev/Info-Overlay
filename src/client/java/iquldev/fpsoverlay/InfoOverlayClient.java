@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -28,7 +27,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -125,7 +124,7 @@ public class InfoOverlayClient implements ClientModInitializer {
         }
 
         @Override
-        protected void extractContents(@org.jspecify.annotations.NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(@org.jspecify.annotations.NonNull GuiGraphicsExtractor graphics) {
             this.extractDefaultSprite(graphics);
 
             int iconSize = 16;
@@ -133,7 +132,7 @@ public class InfoOverlayClient implements ClientModInitializer {
             int iconY = this.getY() + (this.height - iconSize) / 2;
 
             graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 ICON,
                 iconX,
                 iconY,
@@ -147,7 +146,7 @@ public class InfoOverlayClient implements ClientModInitializer {
         }
     }
 
-    private void renderOverlay(GuiGraphicsExtractor context, DeltaTracker tickCounter) {
+    private void renderOverlay(GuiGraphicsExtractor context) {
         Minecraft client = Minecraft.getInstance();
         
         systemStats.update();
